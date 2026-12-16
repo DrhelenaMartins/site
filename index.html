@@ -104,6 +104,87 @@ a {
   opacity: 0.85;
 }
 
+.offer-countdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 20, 15, 0.34);
+  border: 1px solid rgba(247, 201, 72, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.offer-countdown-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #F7C948;
+  box-shadow: 0 0 0 0 rgba(247, 201, 72, 0.65);
+  animation: offerPulse 1.8s infinite;
+  flex-shrink: 0;
+}
+
+@keyframes offerPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(247, 201, 72, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(247, 201, 72, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(247, 201, 72, 0);
+  }
+}
+
+.offer-countdown-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFF9F0;
+  white-space: nowrap;
+}
+
+.offer-countdown-digits {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-unit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  background: #FFF9F0;
+  color: var(--brown);
+  padding: 2px 7px;
+  border-radius: 6px;
+  line-height: 1.15;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.timer-unit strong {
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.timer-unit small {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.timer-sep {
+  font-size: 13px;
+  font-weight: 900;
+  color: #F7C948;
+  line-height: 1;
+}
+
 /* Sticky Header */
 .site-header {
   position: sticky;
@@ -2298,6 +2379,23 @@ html, body {
     display: none;
   }
 
+  .offer-countdown {
+    gap: 6px;
+    padding: 3px 9px;
+  }
+
+  .offer-countdown-label {
+    font-size: 11px;
+  }
+
+  .timer-unit {
+    padding: 2px 6px;
+  }
+
+  .timer-unit strong {
+    font-size: 12.5px;
+  }
+
   .header-inner {
     height: 58px;
     gap: 10px;
@@ -2865,6 +2963,15 @@ html, body {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="#f7c948" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
         OFERTA ESPECIAL DISPONÍVEL SÓ ATÉ <strong id="today-date">06/12/2026</strong>
       </span>
+      <div class="offer-countdown" role="timer" aria-live="off" aria-label="Oferta termina em 25 minutos">
+        <span class="offer-countdown-dot" aria-hidden="true"></span>
+        <span class="offer-countdown-label">Oferta termina em</span>
+        <div class="offer-countdown-digits" id="top-offer-timer">
+          <span class="timer-unit"><strong id="top-timer-min">25</strong><small>min</small></span>
+          <span class="timer-sep" aria-hidden="true">:</span>
+          <span class="timer-unit"><strong id="top-timer-sec">00</strong><small>seg</small></span>
+        </div>
+      </div>
       <span class="urgency-dots" aria-hidden="true">••</span>
     </div>
   </div>
@@ -4014,6 +4121,53 @@ html, body {
     year: 'numeric'
   });
   dateEl.textContent = formatted;
+})();
+
+// Top 25-Minute Offer Countdown Timer
+(function setupTopOfferTimer() {
+  const minEl = document.getElementById('top-timer-min');
+  const secEl = document.getElementById('top-timer-sec');
+  if (!minEl || !secEl) return;
+
+  const DURATION_MS = 25 * 60 * 1000;
+  const STORAGE_KEY = 'sopinha_top_offer_deadline_v1';
+
+  const getDeadline = () => {
+    try {
+      const saved = Number(sessionStorage.getItem(STORAGE_KEY));
+      if (saved && saved > Date.now()) {
+        return saved;
+      }
+      const next = Date.now() + DURATION_MS;
+      sessionStorage.setItem(STORAGE_KEY, String(next));
+      return next;
+    } catch (_) {
+      return Date.now() + DURATION_MS;
+    }
+  };
+
+  let deadline = getDeadline();
+
+  const render = () => {
+    let remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) {
+      deadline = Date.now() + DURATION_MS;
+      try {
+        sessionStorage.setItem(STORAGE_KEY, String(deadline));
+      } catch (_) {}
+      remainingMs = DURATION_MS;
+    }
+
+    const totalSeconds = Math.ceil(remainingMs / 1000);
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+
+    minEl.textContent = String(mins).padStart(2, '0');
+    secEl.textContent = String(secs).padStart(2, '0');
+  };
+
+  render();
+  setInterval(render, 1000);
 })();
 
 // Interactive Recipe Category Filters
